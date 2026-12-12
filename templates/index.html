@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monisha's BrewVote | Premium Coffee Club</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="#" class="brand">☕ MONISHA'S <span>BREWVOTE</span></a>
+    <div class="nav-right">
+        <span class="nav-status"><i class="live-dot"></i> LIVE COMMUNITY</span>
+        <a href="#coffees" class="nav-link">Explore Menu ↓</a>
+    </div>
+</nav>
+
+<header class="hero">
+    <div class="hero-content">
+        <span class="eyebrow">✦ WELCOME TO THE COFFEE CLUB ✦</span>
+        <h1>Discover Your<br>Perfect <span>Brew.</span></h1>
+        <p>Every coffee deserves a chance to shine. Choose your favourite, cast your vote, and make it the community champion.</p>
+        <a href="#coffees" class="primary-btn">EXPLORE THE MENU →</a>
+        <div class="hero-signature">CREATED WITH PASSION BY MONISHA</div>
+    </div>
+
+    <div class="hero-visual">
+        <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900" alt="Premium coffee">
+        <div class="image-caption">A LITTLE CUP OF HAPPINESS</div>
+    </div>
+</header>
+
+<main class="main-container">
+
+    <section class="stats-section">
+        <div class="stat-card">
+            <span class="stat-icon">☕</span>
+            <strong id="coffee-total">06</strong>
+            <small>Signature Coffees</small>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">♥</span>
+            <strong id="total-votes">0</strong>
+            <small>Community Votes</small>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">🏆</span>
+            <strong id="leader-name">---</strong>
+            <small>Current Champion</small>
+        </div>
+    </section>
+
+    <section class="champion-section">
+        <div class="section-heading">
+            <span class="eyebrow">THE PEOPLE'S CHOICE</span>
+            <h2>Today's Champion</h2>
+            <p>The coffee currently winning the community vote.</p>
+        </div>
+
+        <div class="champion-card">
+            <div class="champion-image">
+                <img id="champion-image" src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900" alt="Champion coffee">
+            </div>
+            <div class="champion-details">
+                <span class="champion-badge">🏆 COMMUNITY CHAMPION</span>
+                <h3 id="champion-title">Waiting for votes</h3>
+                <p id="champion-description">Be the first to choose your favourite coffee.</p>
+                <strong id="champion-votes">0 Votes</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="coffee-section" id="coffees">
+        <div class="menu-heading">
+            <div class="section-heading">
+                <span class="eyebrow">HANDPICKED FOR YOU</span>
+                <h2>Explore Our Collection</h2>
+                <p>Choose the coffee that deserves your vote.</p>
+            </div>
+            <span class="voting-status"><i class="live-dot"></i> VOTING OPEN</span>
+        </div>
+
+        <div id="coffee-list" class="coffee-grid">
+            <p class="loading-text">Preparing your coffee menu...</p>
+        </div>
+
+        <div id="message" class="message" aria-live="polite"></div>
+    </section>
+
+    <section class="leaderboard-section">
+        <div class="section-heading">
+            <span class="eyebrow">LIVE RANKINGS</span>
+            <h2>The Coffee Leaderboard</h2>
+            <p>Every vote changes the rankings.</p>
+        </div>
+
+        <div class="leaderboard-box">
+            <div class="leaderboard-header">
+                <span>RANK</span>
+                <span>COFFEE</span>
+                <span>VOTES</span>
+                <span>SHARE</span>
+            </div>
+            <div id="leaderboard"></div>
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <div class="footer-brand">☕ MONISHA'S BREWVOTE</div>
+    <h2>Good Coffee. Great Choices.</h2>
+    <p>Every cup has a story. Every vote makes a difference.</p>
+    <div class="footer-divider"></div>
+    <small>Designed & Developed with ♥ by Monisha | © 2026</small>
+</footer>
+
+<script>
+const coffeeData = {
+    "Espresso": {
+        image: "https://images.unsplash.com/photo-1510707577719-ae7c14805e3a?w=700",
+        description: "Bold, rich and beautifully intense."
+    },
+    "Cappuccino": {
+        image: "https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=700",
+        description: "Smooth espresso with creamy foam."
+    },
+    "Latte": {
+        image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=700",
+        description: "A silky blend of coffee and milk."
+    },
+    "Mocha": {
+        image: "https://images.unsplash.com/photo-1578314675249-a6910f80cc4e?w=700",
+        description: "A delicious chocolate coffee blend."
+    },
+    "Americano": {
+        image: "https://images.unsplash.com/photo-1497515114629-f71d768fd07c?w=700",
+        description: "Classic coffee with a smooth finish."
+    },
+    "Cold Coffee": {
+        image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=700",
+        description: "Refreshing chilled coffee delight."
+    }
+};
+
+async function loadCoffees() {
+    try {
+        const response = await fetch("/items");
+        if (!response.ok) throw new Error("Could not load menu.");
+
+        const coffees = await response.json();
+        renderDashboard(coffees);
+    } catch (error) {
+        document.getElementById("coffee-list").textContent =
+            "Unable to load menu. Please refresh.";
+    }
+}
+
+function animateNumber(element, target) {
+    const start = Number(element.dataset.value || 0);
+    element.dataset.value = target;
+
+    if (start === target) {
+        element.textContent = target;
+        return;
+    }
+
+    const startTime = performance.now();
+
+    function update(time) {
+        const progress = Math.min((time - startTime) / 500, 1);
+        element.textContent = Math.round(start + (target - start) * progress);
+        if (progress < 1) requestAnimationFrame(update);
+    }
+
+    requestAnimationFrame(update);
+}
+
+function renderDashboard(coffees) {
+    const sorted = [...coffees].sort(
+        (a, b) => b.votes - a.votes || a.id - b.id
+    );
+
+    const total = coffees.reduce((sum, item) => sum + item.votes, 0);
+    const champion = sorted[0];
+
+    animateNumber(document.getElementById("total-votes"), total);
+
+    document.getElementById("coffee-total").textContent =
+        String(coffees.length).padStart(2, "0");
+
+    document.getElementById("leader-name").textContent =
+        champion && champion.votes > 0 ? champion.name : "---";
+
+    renderChampion(champion);
+    renderCoffeeCards(sorted, total);
+    renderLeaderboard(sorted, total);
+}
+
+function renderChampion(champion) {
+    const image = document.getElementById("champion-image");
+
+    if (!champion || champion.votes === 0) {
+        document.getElementById("champion-title").textContent = "Waiting for votes";
+        document.getElementById("champion-description").textContent =
+            "Be the first to choose your favourite coffee.";
+        document.getElementById("champion-votes").textContent = "0 Votes";
+        image.src = "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900";
+        return;
+    }
+
+    const coffee = coffeeData[champion.name];
+
+    document.getElementById("champion-title").textContent = champion.name;
+    document.getElementById("champion-description").textContent =
+        "The current favourite of the BrewVote community.";
+    document.getElementById("champion-votes").textContent =
+        `${champion.votes} Votes`;
+
+    image.src = coffee ? coffee.image :
+        "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=900";
+}
+
+function renderCoffeeCards(coffees, total) {
+    const list = document.getElementById("coffee-list");
+    list.replaceChildren();
+
+    coffees.forEach((coffee, index) => {
+        const data = coffeeData[coffee.name] || {
+            image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=700",
+            description: "A delicious coffee experience."
+        };
+
+        const card = document.createElement("article");
+        card.className = "coffee-card";
+        card.style.animationDelay = `${index * 0.08}s`;
+
+        if (index === 0 && coffee.votes > 0) {
+            card.classList.add("winning-card");
+        }
+
+        const image = document.createElement("img");
+        image.className = "coffee-photo";
+        image.src = data.image;
+        image.alt = coffee.name;
+        image.loading = "lazy";
+
+        const content = document.createElement("div");
+        content.className = "card-content";
+
+        const badge = document.createElement("span");
+        badge.className = "coffee-tag";
+        badge.textContent =
+            index === 0 && coffee.votes > 0 ? "🏆 TOP PICK" : `SIGNATURE NO. ${coffee.id}`;
+
+        const name = document.createElement("h3");
+        name.textContent = coffee.name;
+
+        const description = document.createElement("p");
+        description.className = "coffee-description";
+        description.textContent = data.description;
+
+        const voteInfo = document.createElement("div");
+        voteInfo.className = "card-vote-info";
+
+        const label = document.createElement("span");
+        label.textContent = "COMMUNITY VOTES";
+
+        const count = document.createElement("strong");
+        count.textContent = coffee.votes;
+
+        voteInfo.append(label, count);
+
+        const progress = document.createElement("div");
+        progress.className = "progress-track";
+
+        const fill = document.createElement("div");
+        fill.className = "progress-fill";
+        fill.style.width = `${total ? coffee.votes / total * 100 : 0}%`;
+
+        progress.appendChild(fill);
+
+        const button = document.createElement("button");
+        button.className = "vote-btn";
+        button.textContent = "CAST YOUR VOTE →";
+        button.addEventListener("click", () => voteCoffee(coffee.id, button));
+
+        content.append(badge, name, description, voteInfo, progress, button);
+        card.append(image, content);
+        list.appendChild(card);
+    });
+}
+
+function renderLeaderboard(coffees, total) {
+    const board = document.getElementById("leaderboard");
+    board.replaceChildren();
+
+    coffees.forEach((coffee, index) => {
+        const row = document.createElement("div");
+        row.className = "leader-row";
+
+        const rank = document.createElement("span");
+        rank.textContent =
+            index === 0 && coffee.votes > 0 ? "🏆 #1" : `#${index + 1}`;
+
+        const name = document.createElement("strong");
+        name.textContent = coffee.name;
+
+        const votes = document.createElement("span");
+        votes.textContent = coffee.votes;
+
+        const share = document.createElement("span");
+        share.textContent =
+            `${total ? Math.round(coffee.votes / total * 100) : 0}%`;
+
+        row.append(rank, name, votes, share);
+        board.appendChild(row);
+    });
+}
+
+function showVoteCelebration(coffeeName) {
+    const message = document.getElementById("message");
+    message.replaceChildren();
+
+    const title = document.createElement("strong");
+    title.textContent = "☕ THANK YOU FOR YOUR VOTE!";
+
+    const subtitle = document.createElement("p");
+    subtitle.textContent = `${coffeeName} is your choice! Every vote counts.`;
+
+    message.append(title, subtitle);
+    message.className = "message success-message show-message";
+
+    const symbols = ["✦", "★", "☕", "✧", "♥"];
+
+    for (let i = 0; i < 30; i++) {
+        const particle = document.createElement("span");
+        particle.className = "vote-particle";
+        particle.textContent = symbols[i % symbols.length];
+        particle.style.left = `${Math.random() * 95}%`;
+        particle.style.animationDelay = `${Math.random() * 0.8}s`;
+        particle.style.fontSize = `${14 + Math.random() * 16}px`;
+        message.appendChild(particle);
+    }
+
+    setTimeout(() => {
+        message.classList.remove("show-message");
+        message.replaceChildren();
+    }, 3500);
+}
+
+async function voteCoffee(id, button) {
+    button.disabled = true;
+    button.textContent = "COUNTING YOUR VOTE...";
+
+    try {
+        const response = await fetch(`/items/${id}/vote`, {
+            method: "POST"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Voting failed.");
+        }
+
+        showVoteCelebration(result.name);
+        await loadCoffees();
+
+    } catch (error) {
+        const message = document.getElementById("message");
+        message.textContent = "⚠ " + error.message;
+        message.className = "message error-message show-message";
+    } finally {
+        button.disabled = false;
+        button.textContent = "CAST YOUR VOTE →";
+    }
+}
+
+loadCoffees();
+</script>
+
+</body>
+</html>
